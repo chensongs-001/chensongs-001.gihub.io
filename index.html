@@ -2,21 +2,15 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Liquid · 个人主页</title>
+<title>Liquid · 二维流场</title>
 <link rel="stylesheet" href="style.css">
 <canvas aria-label="拖动可改变流向的二维流场"></canvas>
 <div id="ring" hidden></div>
 <header>
- <div class="brand"><svg width="39" height="36" viewBox="0 0 40 36" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"><path d="M3 13C15 13 17 2 36 5M3 21C18 21 21 9 36 13M3 29C19 30 23 18 36 21"/></svg>Liquid</div>
- <button class="glass" id="about">关于我 <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 16 16 4M5 4H16V15"/></svg></button>
+ <div class="brand"><svg width="39" height="36" viewBox="0 0 40 36" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"><path d="M3 13C15 13 17 2 36 5M3 21C18 21 21 9 36 13M3 29C19 30 23 18 36 21"/></svg>LIQUID</div>
 </header>
-<main>
- <div class="hello">你好，我是</div>
- <h1>Liquid<span>.</span></h1>
- <p>用代码探索光影、流体与交互。</p>
-</main>
 <footer>
- <div class="hint"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 3l6 17 3-7 7-3Z"/></svg>拖动背景，改变流向</div>
+ <div class="hint"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 3l6 17 3-7 7-3Z"/></svg>拖动改变流向</div>
 <nav class="glass" aria-label="流场控制">
 <button id="pause" title="暂停 (空格)" aria-label="暂停"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M4 3h3v12H4zM11 3h3v12h-3z"/></svg></button>
 <button id="reset" aria-label="随机生成新流场" title="随机生成新流场"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v6h6M4 11a8 8 0 1 1 1 5"/></svg></button>
@@ -25,18 +19,8 @@
 <button id="focus" title="沉浸模式" aria-label="沉浸模式" aria-pressed="false"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7V3H7M13 3H17V7M3 13V17H7M13 17H17V13"/></svg></button>
 </nav>
 </footer>
-<dialog class="glass">
- <form method="dialog"><button aria-label="关闭">×</button></form>
- <h2>关于 Liquid</h2>
- <p>我喜欢用代码画画。这个主页是我的一件互动作品，名叫「流场」。</p>
- <p>屏幕上的蓝色纹理由二维流体模拟实时生成。试着用指尖或鼠标画个圈，看看涡旋如何扩散。颜色越亮，水流越快。</p>
- <p>调高剪切强度，同样的动作就能带起更大的波动。点击右下方的展开图标，可以单独欣赏流场。</p>
- <a href="https://github.com/chensongs-001">GitHub · @chensongs-001 ↗</a></dialog>
 <script src="fluid.js"></script>
 <script>
-const modal=document.querySelector('dialog')
-$('#about').onclick=()=>modal.showModal()
-modal.onclick=e=>{if(e.target===modal && !modal.matches(':hover'))modal.close()}
 const focusButton=$('#focus')
 focusButton.onclick=()=>{
  const on=document.body.classList.toggle('immersive')

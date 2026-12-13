@@ -1,58 +1,35 @@
-#ring{position:fixed;pointer-events:none;transform:translate(-50%,-50%);border:1px solid #ffffff90;border-radius:50%;box-shadow:0 0 12px #102a5044}
-*{box-sizing:border-box}
-body{margin:0;background:#052344;color:white;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;overflow:hidden}
-canvas,body:before{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
-body:before{content:"";z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,#001b4166,transparent 64%),linear-gradient(#00163250,transparent 28% 68%,#00133368)}
-header,main,footer{position:fixed;z-index:2;pointer-events:none;user-select:none;text-shadow:0 2px 16px #00193077}
-header,.brand,button,nav,.hint,.hello{display:flex;align-items:center;justify-content:center}
-header{inset:max(4vh,env(safe-area-inset-top)) 5vw auto;justify-content:space-between}
-.brand{gap:10px;font-size:25px;font-weight:650;letter-spacing:-1px}
-button,nav{pointer-events:auto}
-button{width:44px;height:44px;background:transparent;color:inherit;border:none;border-radius:50%;cursor:pointer;font:inherit;transition:.2s}
-button:hover{background-color:#ffffff30}
-button:active{transform:scale(.94)}
-.glass{border-radius:60px;border:1px solid #ffffff66;border-top-color:#ffffffba;background:linear-gradient(155deg,#ffffff38,transparent 42%,#b3ecff22),#0e44663d;backdrop-filter:blur(21px) saturate(155%);-webkit-backdrop-filter:blur(21px) saturate(155%);box-shadow:inset 0 1px 3px #ffffff72,inset 0 -2px 4px #c4f4ff44,0 12px 36px #00163836}
-#about{width:auto;gap:14px;padding:0 21px}
-main,footer{left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
-main{top:46%;transform:translate(-50%,-50%)}
-.hello{font-size:clamp(16px,1.5vw,22px);letter-spacing:.22em;gap:18px}
-.hello:before,.hello:after{content:"";height:1px;width:38px;background:#e3faff99}
-h1{font:700 min(20vw,25vh,218px)/1.12 Arial,sans-serif;letter-spacing:-.065em;margin:.035em .08em .17em 0;background:linear-gradient(165deg,#fff 35%,#dcf7ff 67%,#98e1ff);background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 7px 16px #021c3844)}
-h1 span{color:#8af6ff}
-main p{margin:0;font-size:clamp(15px,1.55vw,23px);letter-spacing:.12em}
-footer{bottom:max(5vh,env(safe-area-inset-bottom))}
-.hint{gap:7px;font-size:13px;letter-spacing:1px;margin-bottom:17px}
-nav{gap:6px;padding:9px 12px 9px 9px}
-#pause{background:#f2fcff;color:#093958;box-shadow:0 3px 7px #00325744}
-label{border-left:1px solid #fff6;padding-left:19px;margin:0 7px;font-size:14px}
-input{appearance:none;width:clamp(65px,13vw,175px);height:30px;margin:0;background:linear-gradient(to right,#edfdff var(--v,47.37%),#ffffff4d 0) center/100% 5px no-repeat;cursor:pointer}
-input::-webkit-slider-thumb{appearance:none;background:white;border-radius:50%;width:17px;height:17px;box-shadow:0 1px 5px #02355888}
-output{font:14px monospace;margin:0 6px}
-#focus{border-radius:0;border-left:1px solid #fff6;height:26px;padding-left:15px}
-.immersive :is(header,main,.hint,nav>*:not(#focus)),body.immersive:before{display:none}
-.immersive nav{padding:0}
-.immersive #focus{border:0;height:44px;padding:0;border-radius:50%}
-dialog.glass{color:white;border-radius:32px;width:min(90vw,450px);padding:30px;background-color:#022342a8;line-height:1.85}
-dialog::backdrop{background:#00122d55}
-dialog h2{margin:0}
-dialog form{float:right}
-dialog button{background:#ffffff24;font-size:25px}
-dialog a{color:#acf4ff}
-@media(max-width:580px){
- header{inset:max(24px,env(safe-area-inset-top)) 6vw auto}
- .brand{font-size:21px;gap:6px}.brand svg{width:32px}
- #about{padding:0 15px;gap:9px;font-size:14px}
- h1{font-size:26vw;margin-block:.12em .23em}
- nav{gap:2px;padding:6px;font-size:12px}
- label{font-size:12px;padding-left:9px;margin:0 4px}
- output{font-size:12px;margin:0 5px}
- input{width:calc(90vw - 260px);min-width:44px}
- #focus{width:37px;padding-left:11px}
- footer{bottom:max(30px,env(safe-area-inset-bottom))}
+* {box-sizing:border-box}
+body {margin:0;background:#031329;color:#effaff;font:13px -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;overflow:hidden;user-select:none}
+canvas {position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#ring {position:fixed;pointer-events:none;transform:translate(-50%,-50%);border:1px solid #ffffff90;border-radius:50%}
+header,footer {position:fixed;pointer-events:none;text-shadow:0 1px 9px #001932}
+header {top:max(4vh,env(safe-area-inset-top) + 14px);left:max(3.5vw,env(safe-area-inset-left) + 20px)}
+.brand,.hint,nav,button {display:flex;align-items:center;justify-content:center}
+.brand {gap:12px;font:500 13px Arial,sans-serif;letter-spacing:.32em;opacity:.87;filter:drop-shadow(0 2px 5px #031b3299)}
+.brand svg {width:29px;height:28px;stroke-width:3}
+footer {left:50%;transform:translateX(-50%);bottom:max(4vh,env(safe-area-inset-bottom) + 12px);white-space:nowrap}
+.hint {gap:6px;letter-spacing:.14em;font-size:12px;margin-bottom:14px;animation:fade 1.2s 4s forwards}
+@keyframes fade {to{opacity:0}}
+nav {
+ pointer-events:auto;padding:4px;gap:2px;border-radius:40px;
+ border:1px solid #e4f6ff45;border-top-color:#ecfaff88;
+ background:linear-gradient(165deg,#ffffff12,transparent 60%),#031a306e;
+ backdrop-filter:blur(20px) saturate(120%);-webkit-backdrop-filter:blur(20px) saturate(120%);
+ box-shadow:inset 0 1px 3px #fff3,inset 0 -1px 3px #cbeeff22,0 6px 22px #00162f33
 }
-@media(max-height:510px){
- .hint,.hello{display:none}
- main{top:43%}h1{font-size:23vh}
- footer{bottom:3vh}nav{padding:4px}
+button {width:44px;height:44px;background:none;border:0;color:inherit;border-radius:50%;cursor:pointer}
+button:hover,button:focus-visible {background:#ffffff21}
+button:active {transform:scale(.92)}
+button svg {width:17px}
+label {border-left:1px solid #fff4;padding-left:16px;margin-right:12px;letter-spacing:.06em;font-size:12px}
+input {appearance:none;width:clamp(60px,calc(100vw - 296px),142px);height:36px;margin:0;background:linear-gradient(to right,#e4f6ff var(--v,47.37%),#ffffff52 0) center/100% 3px no-repeat;cursor:pointer}
+input::-webkit-slider-thumb {appearance:none;background:white;border-radius:50%;width:13px;height:13px;box-shadow:0 1px 4px #02355877}
+output {font:12px monospace;margin:0 5px 0 10px}
+.immersive :is(header,.hint,nav>*:not(#focus)) {display:none}
+.immersive nav {padding:0}
+@media(max-width:365px) {
+ label {position:absolute;clip-path:inset(50%);padding:0}
+ input {width:calc(100vw - 226px)}
 }
-
+@media(max-height:480px) {footer{bottom:max(8px,env(safe-area-inset-bottom))}.hint{display:none}}
+@media(prefers-reduced-motion:reduce) {.hint{animation:none}}

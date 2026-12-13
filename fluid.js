@@ -185,7 +185,7 @@ pause.onclick=()=>{
  pause.setAttribute('aria-label',paused?'继续':'暂停')
  pause.querySelector('path').setAttribute('d',paused?'M4 2L16 9L4 16Z':'M4 3h3v12H4zM11 3h3v12h-3z')
 }
-window.onkeydown=e=>{if(!document.querySelector('dialog').open&&e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)pause.click()}}
+window.onkeydown=e=>{if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)pause.click()}}
 $('#reset').onclick=init
 let timer
 window.onresize=()=>{clearTimeout(timer);timer=setTimeout(init,150)}
