@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f5fb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="校园信箱">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com; img-src 'self'; style-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>校园信箱</title>
+<link rel="apple-touch-icon" href="./icon.png">
+<link rel="icon" href="./icon.png">
+<link rel="manifest" href="./app.webmanifest">
+<link rel="stylesheet" href="./style.css">
+<script src="./app.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+<symbol id="i-inbox" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="4"/><path d="m3.5 7 7.4 5.7a2 2 0 0 0 2.2 0L20.5 7"/></symbol>
+<symbol id="i-done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m7.5 12 3 3 6-6"/></symbol>
+<symbol id="i-sync" viewBox="0 0 24 24"><path d="M20.5 10A8.8 8.8 0 0 0 5 6.5L3.5 9M3.5 4v5h5M3.5 14A8.8 8.8 0 0 0 19 17.5l1.5-2.5m0 5v-5h-5"/></symbol>
+<symbol id="i-controls" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5v6l4 2"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5 20 6v6c0 4.5-4 7.5-8 9.5-4-2-8-5-8-9.5V6l8-3.5Z"/><path d="m8.5 11.5 2.5 2.6 4.4-4.6"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2.5 4v15Q8 18 12 21q4-3 9.5-2V4Q16 3 12 6v15"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4c6-4 9 4 15 0v10c-6 4-9-4-15 0"/></symbol>
+<symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20c0-7 14-7 14 0M16 4.5a4 4 0 0 1 0 7.5m2 3a5 5 0 0 1 4 5"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M6 10H4v11h16V10h-2"/></symbol>
+</svg>
+<main>
+ <header><div><div id="date"></div><h1 id="heading">校园信箱</h1></div>
+ <button id="refresh" aria-label="刷新通知" class="round"><svg><use href="#i-sync"/></svg></button></header>
+ <noscript>请在 Safari 中启用 JavaScript，以便在设备上解密通知。</noscript>
+ <div class="message" id="notice" role="status" hidden></div>
+ <section id="pair" hidden>
+  <div class="seal"><svg><use href="#i-shield"/></svg></div>
+  <h2>连接你的 Mac</h2>
+  <p>打开 Mac 菜单栏里的「校园同步」，点「iPhone 配对」，用相机扫描二维码。</p>
+  <div class="or">或手动输入配对码</div>
+  <form id="unlock">
+   <input id="secret" type="password" inputmode="text" aria-label="配对码" placeholder="粘贴 Mac 显示的配对码" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="130">
+   <button class="primary" type="submit">解锁信箱</button>
+  </form>
+  <p class="privacy">配对码保存在本设备的浏览器中。请勿转发二维码或含配对码的链接。</p>
+ </section>
+ <section id="loading"><div class="loader"></div>正在连接信箱</section>
+ <section id="home" hidden>
+  <div class="sync-line"><svg><use href="#i-shield"/></svg><span id="sync"></span></div>
+  <div id="filters" class="filters"></div>
+  <div id="cards"></div>
+ </section>
+ <section id="settings" hidden></section>
+</main>
+<nav id="nav" hidden aria-label="底部导航">
+ <button data-tab="home" aria-current="page"><svg><use href="#i-inbox"/></svg>通知</button>
+ <button data-tab="done"><svg><use href="#i-done"/></svg>已处理</button>
+ <button data-tab="settings"><svg><use href="#i-controls"/></svg>设置</button>
+</nav>
+<dialog id="sheet" aria-labelledby="detail-title">
+ <div class="sheet-head"><span>通知详情</span><button class="round" id="close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+ <div id="detail"></div>
+</dialog>
+</body></html>
