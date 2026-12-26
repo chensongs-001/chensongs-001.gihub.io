@@ -13,8 +13,8 @@
 <link rel="apple-touch-icon" href="./icon.png">
 <link rel="icon" href="./icon.png">
 <link rel="manifest" href="./app.webmanifest">
-<link rel="stylesheet" href="./style.css">
-<script src="./app.js" defer></script>
+<link rel="stylesheet" href="./style.css?v=2">
+<script src="./app.js?v=2" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -30,10 +30,17 @@
 <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4c6-4 9 4 15 0v10c-6 4-9-4-15 0"/></symbol>
 <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20c0-7 14-7 14 0M16 4.5a4 4 0 0 1 0 7.5m2 3a5 5 0 0 1 4 5"/></symbol>
 <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M6 10H4v11h16V10h-2"/></symbol>
+<symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M10 5h11M10 12h11M10 19h11"/><circle cx="4" cy="5" r="1.4"/><circle cx="4" cy="12" r="1.4"/><circle cx="4" cy="19" r="1.4"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="2.7" y="4.6" width="18.6" height="17" rx="3.5"/><path d="M7.5 2.5v4M16.5 2.5v4M3 10h18M7 14h1M12 14h1M17 14h.1M7 18h1M12 18h1"/></symbol>
+<symbol id="i-tick" viewBox="0 0 24 24"><path d="m5.5 12 4.3 4.5 8.7-9"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="m4 15.5-1 5.4 5.5-1 12-12a2 2 0 0 0 0-2.7l-1.7-1.7a2 2 0 0 0-2.7 0l-12 12M14 6l4 4"/></symbol>
 </svg>
 <main>
  <header><div><div id="date"></div><h1 id="heading">校园信箱</h1></div>
- <button id="refresh" aria-label="刷新通知" class="round"><svg><use href="#i-sync"/></svg></button></header>
+ <div class="tools"><button hidden id="refresh" aria-label="刷新通知" class="round"><svg><use href="#i-sync"/></svg></button>
+ <button hidden id="add" class="round" aria-label="新建事项"><svg><use href="#i-add"/></svg></button></div></header>
  <noscript>请在 Safari 中启用 JavaScript，以便在设备上解密通知。</noscript>
  <div class="message" id="notice" role="status" hidden></div>
  <section id="pair" hidden>
@@ -45,6 +52,7 @@
    <input id="secret" type="password" inputmode="text" aria-label="配对码" placeholder="粘贴 Mac 显示的配对码" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="130">
    <button class="primary" type="submit">解锁信箱</button>
   </form>
+  <button class="secondary" id="local" type="button">仅使用个人事项</button>
   <p class="privacy">配对码保存在本设备的浏览器中。请勿转发二维码或含配对码的链接。</p>
  </section>
  <section id="loading"><div class="loader"></div>正在连接信箱</section>
@@ -53,15 +61,33 @@
   <div id="filters" class="filters"></div>
   <div id="cards"></div>
  </section>
+ <section id="calendar" hidden aria-label="月历总览"></section>
  <section id="settings" hidden></section>
 </main>
 <nav id="nav" hidden aria-label="底部导航">
- <button data-tab="home" aria-current="page"><svg><use href="#i-inbox"/></svg>通知</button>
+ <button data-tab="home" aria-current="page"><svg><use href="#i-list"/></svg>事项</button>
+ <button data-tab="calendar"><svg><use href="#i-cal"/></svg>月历</button>
  <button data-tab="done"><svg><use href="#i-done"/></svg>已处理</button>
  <button data-tab="settings"><svg><use href="#i-controls"/></svg>设置</button>
 </nav>
 <dialog id="sheet" aria-labelledby="detail-title">
- <div class="sheet-head"><span>通知详情</span><button class="round" id="close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+ <div class="sheet-head"><span id="detail-kind">事项详情</span><button class="round" id="close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
  <div id="detail"></div>
+</dialog>
+<dialog id="editor" aria-labelledby="editor-title">
+ <form id="write" autocomplete="off">
+  <div class="edit-head"><button id="cancel" type="button">取消</button><h2 id="editor-title">新建事项</h2><button id="save" type="submit">添加</button></div>
+  <div class="fieldgroup">
+   <input aria-label="标题" id="title" placeholder="事项标题" maxlength="100" required>
+   <textarea id="notes" aria-label="备注" placeholder="添加备注" rows="3" maxlength="2000"></textarea>
+  </div>
+  <div class="fieldgroup" id="schedule">
+   <div class="fieldrow"><label for="dated"><svg><use href="#i-cal"/></svg>日期</label><input type="date" aria-label="事项日期" id="due" min="1900-01-01" max="9999-12-31"><input role="switch" type="checkbox" id="dated"></div>
+   <div class="fieldrow" id="time-row"><label for="timed"><svg><use href="#i-clock"/></svg>时间</label><input type="time" aria-label="事项时间" id="time"><input role="switch" type="checkbox" id="timed"></div>
+  </div>
+  <div class="fieldgroup"><div class="fieldrow"><label for="flagged"><svg><use href="#i-flag"/></svg>标为重要</label><input type="checkbox" role="switch" id="flagged"></div></div>
+  <p id="edit-hint" class="note"></p><p id="edit-error" role="alert" hidden></p>
+  <button class="danger" id="remove" type="button">删除事项</button>
+ </form>
 </dialog>
 </body></html>
