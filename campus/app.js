@@ -13,7 +13,6 @@
  const dayLabel=t=>day(t)===day(now())?'今天':day(t)===day(now()+86400)?'明天':monthDay(t);
  const dayOf=p=>p.precision==='date'?p.edge-1:p.edge;
  const timeLabel=p=>p.precision==='date'?(p.personal?'全天':'时间待核'):(p.precision==='noon'?'约 ':'')+fmt(p.edge,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
- const art=()=>$('#landscape').content.cloneNode(true);
  const feedURL=new URL('feed.bin',location.href);feedURL.hash='';feedURL.search='';
  const raw='https://raw.githubusercontent.com/chensongs-001/chensongs-001.gihub.io/main/campus/feed.bin';
  const fromGit=location.hostname==='chensongs-001.github.io';
@@ -194,7 +193,8 @@
     $('#date').textContent=fmt(now(),{month:'long',day:'numeric',weekday:'long'})+'  ·  北京时间';
     $('#heading').textContent=({home:'校园信箱',done:'已处理',calendar:'月历总览',settings:'设置'})[tab];
  }
- function render(){
+ function render(){drawPage();shadeTabs()}
+ function drawPage(){
     dateBar();
     const entered=!!feed||localMode;
     $('#loading').hidden=true;$('#nav').hidden=!entered;$('#pair').hidden=entered;
@@ -274,8 +274,7 @@
  function compact(i){
     const p=i.late?i.times.at(-1):i.times[0];
     const row=one('article','compact '+(i.personal?'personal-row':'school-row')+' '+hue(i)+' '+urgency(i,p));
-    const weave=icon('threads-'+hue(i));weave.classList.add('weave');
-    row.append(weave,toggleButton(i));
+    row.append(toggleButton(i));
     const b=button(i.personal?'row-body personal-text':'row-body entry','',()=>openItem(i.id));
     const info=one('div','body-info');
     info.append(tags(i),one('h3',completed(i)?'strike':'',i.title));
@@ -378,6 +377,7 @@
           showDay(d,rows);
        });
        cell.dataset.date=d;
+       cell.classList.toggle('booked',rows.some(({i,p})=>!completed(i)&&p.edge>now()));
        cell.setAttribute('aria-haspopup','dialog');
        if(d===today())cell.setAttribute('aria-current','date');
        cell.setAttribute('aria-label',chineseDay(d)+'，'+rows.length+' 项 '+rows.map(({i})=>i.personal?joined(i.title,taskInfo(i)):i.title).join('，'));
@@ -421,16 +421,22 @@
     const p=i.times[0],b=button('feature '+hue(i)+' '+urgency(i,p),'',()=>openItem(i.id));
     const head=one('div','featuretop'),tag=one('span','feature-tag');
     tag.append(icon('clock'),document.createTextNode(i.personal?'最近安排':i.event?'距活动开始':'最近截止'));
-    head.append(tag,one('span','countdown',leftText(p)));
+    head.append(tag);
+    const at=dayOf(p),date=day(at);
+    if(date===today()||date===day(now()+86400))head.append(one('span','',dayLabel(at)));
+    const numeral=one('span','feature-day');
+    const month=date.slice(0,4)===today().slice(0,4)?Number(date.slice(5,7))+'月':date.slice(0,7).replace('-','.');
+    numeral.setAttribute('aria-label',chineseDay(date));
+    numeral.append(one('b','',Number(date.slice(-2))),one('small','',joined(month,fmt(at,{weekday:'short'}))));
     const title=one('h2','',i.title);
     const stamp=one('div','feature-date');
     if(p.precision!=='date')stamp.append(one('strong','',timeLabel(p)));
-    stamp.append(one('span','',joined(dayLabel(dayOf(p)),fmt(dayOf(p),{weekday:'short'}))));
+    stamp.append(one('span','countdown',leftText(p)));
     const line=one('div','feature-note'),category=one('span','hero-cat',joined(i.personal?taskInfo(i):i.category,i.flag?'重要':''));
     const note=i.personal?summaryFor(i):i.note||(i.event?i.action:i.partial?'部分已截止 · '+p.label:i.start>now()?'尚未开始':p.label);
     line.append(category);
     if(note&&note!==i.title)line.append(one('span','hero-note',note));
-    b.append(art(),head,title,stamp,line);
+    b.append(head,title,stamp,line,numeral);
     if(i.update)b.append(one('p','update-line',i.update));
     return b;
  }
@@ -555,6 +561,48 @@
     }catch(e){error(storageError(e))}
     finally{saving=false;$('#save').disabled=$('#remove').disabled=false}
  }
+ function shadeTabs(){
+   const bar=$('#nav'),page=tab==='settings'?$('#settings'):$('#home');
+   const overlap=!bar.hidden&&tab!=='calendar'&&page.getBoundingClientRect().bottom>bar.getBoundingClientRect().top;
+   document.body.classList.toggle('under-tabs',overlap);
+ }
+ // Keep native clicks and keyboard activation. A horizontal drag previews the tab under the finger.
+ function wireTabs(){
+   const bar=$('#nav'),tabs=all('#nav button');
+   let held=null;
+   window.addEventListener('scroll',shadeTabs,{passive:true});
+   window.addEventListener('resize',shadeTabs);
+   tabs.forEach(b=>b.onclick=()=>navigate(b.dataset.tab));
+   const stop=()=>{
+      held=null;bar.classList.remove('pressed','dragging');
+      bar.style.removeProperty('--drag');bar.style.removeProperty('--reflection');
+   };
+   bar.addEventListener('pointerdown',e=>{
+      const target=e.target.closest('button');
+      if(!target||!e.isPrimary||e.button!==0)return;
+      const r=tabs[0].getBoundingClientRect();
+      held={id:e.pointerId,start:e.clientX,left:r.left,w:r.width,index:tabs.indexOf(target),drag:false};
+      bar.style.setProperty('--drag',String(held.index));bar.classList.add('pressed');
+   });
+   bar.addEventListener('pointermove',e=>{
+      if(!held||e.pointerId!==held.id)return;
+      if(!held.drag&&Math.abs(e.clientX-held.start)<6)return;
+      if(!held.drag){held.drag=true;bar.setPointerCapture(e.pointerId);bar.classList.add('dragging')}
+      const value=Math.min(tabs.length-1,Math.max(0,(e.clientX-held.left)/held.w-.5));
+      held.index=Math.round(value);
+      bar.style.setProperty('--drag',String(value));
+      bar.style.setProperty('--reflection',(10+value*16)+'%');
+   });
+   bar.addEventListener('pointerup',e=>{
+      if(!held||e.pointerId!==held.id)return;
+      const {index,drag}=held,r=bar.getBoundingClientRect();stop();
+      if(drag&&e.clientY>=r.top-16&&e.clientY<=r.bottom+16&&e.clientX>=r.left-10&&e.clientX<=r.right+10)navigate(tabs[index].dataset.tab);
+   });
+   bar.addEventListener('pointercancel',stop);
+   bar.addEventListener('lostpointercapture',e=>{if(e.target===bar)stop()});
+   bar.addEventListener('pointerleave',e=>{if(!bar.hasPointerCapture(e.pointerId))stop()});
+   window.addEventListener('blur',stop);
+ }
  function navigate(dest){
     tab=dest;filter='全部';
     if(tab==='calendar'){selected='';month=monthOf(today())}
@@ -652,7 +700,7 @@
    $('#remove').onclick=()=>commitEdit(true);
    $('#refresh').onclick=()=>refresh();$('#close').onclick=closeDetail;
    $('#sheet').onclose=()=>{if(!$('#sheet').open)opened=null};$('#sheet').onclick=e=>{if(e.target===$('#sheet')&&e.clientY<$('#sheet').getBoundingClientRect().top)$('#sheet').close()};
-   all('#nav button').forEach(b=>b.onclick=()=>navigate(b.dataset.tab));
+   wireTabs();
    if(!window.isSecureContext||!crypto.subtle){msg('请用 Safari 打开 HTTPS 配对链接。');$('#loading').hidden=true;return}
    try{await initDB()}catch{}
    try{await initPlanner();await readTasks()}catch{msg('无法读取自建事项，请检查浏览器是否允许保存网站数据。')}
