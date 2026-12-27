@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f3f5fb">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#eff3fd">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10172b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="校园信箱">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,12 +14,13 @@
 <link rel="apple-touch-icon" href="./icon.png">
 <link rel="icon" href="./icon.png">
 <link rel="manifest" href="./app.webmanifest">
-<link rel="stylesheet" href="./style.css?v=5">
-<script src="./app.js?v=5" defer></script>
+<link rel="stylesheet" href="./style.css?v=6">
+<script src="./app.js?v=6" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
-<symbol id="i-inbox" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="4"/><path d="m3.5 7 7.4 5.7a2 2 0 0 0 2.2 0L20.5 7"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 11a8.7 8.7 0 1 1 2 7M3.5 5v6h5.8M12 7v5l3 2"/></symbol>
+<symbol id="i-inbox"  viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="4"/><path d="m3.5 7 7.4 5.7a2 2 0 0 0 2.2 0L20.5 7"/></symbol>
 <symbol id="i-done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m7.5 12 3 3 6-6"/></symbol>
 <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20.5 10A8.8 8.8 0 0 0 5 6.5L3.5 9M3.5 4v5h5M3.5 14A8.8 8.8 0 0 0 19 17.5l1.5-2.5m0 5v-5h-5"/></symbol>
 <symbol id="i-controls" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
@@ -67,7 +69,7 @@
  <section id="calendar" hidden aria-label="月历总览"></section>
  <section id="settings" hidden></section>
 </main>
-<nav id="nav" hidden aria-label="底部导航">
+<nav id="nav" hidden aria-label="底部导航"><span class="lens" aria-hidden="true"></span>
  <button data-tab="home" aria-current="page"><svg><use href="#i-list"/></svg>事项</button>
  <button data-tab="calendar"><svg><use href="#i-cal"/></svg>月历</button>
  <button data-tab="done"><svg><use href="#i-done"/></svg>已处理</button>
