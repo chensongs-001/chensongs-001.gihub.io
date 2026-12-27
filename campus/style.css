@@ -216,3 +216,6 @@ main.month-view{min-height:min(100vh,960px);min-height:min(100dvh,960px);padding
 .priority{font-size:11px;background:var(--soft);color:var(--sub);border-radius:5px;padding:1px 5px;flex:none}
 .priority.high{color:var(--hot);background:var(--hotBg)}
 .priority.medium{color:var(--amber);background:var(--amberBg)}
+
+.update-line{margin-top:10px;background:var(--pale);color:var(--brand);padding:9px 11px;font-size:13px;line-height:1.55;border-radius:12px;font-weight:520}
+.feature .update-line{color:white;background:#04194942;position:relative}

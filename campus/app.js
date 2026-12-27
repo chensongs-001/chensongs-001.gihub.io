@@ -111,14 +111,14 @@
  function school(){
     const t=now();
     return (feed?.items||[]).map(i=>{
-       const times=i.times.filter(p=>p.edge>t),partial=i.partial||times.length<i.times.length;
+       const times=i.times.filter(p=>p.edge>t),partial=!i.event&&(i.partial||times.length<i.times.length);
        const o=overrides[i.id]||{};
        return {...i,times,partial,action:partial?'请按剩余科目或批次核对群内要求。':i.action,
                original:i.title,title:o.title||i.title,note:o.note||'',flag:!!o.flag};
     }).filter(i=>i.times.length);
  }
  const active=()=>school().concat(tasks.map(taskItem)).sort(pending);
- const summaryFor=(i,p)=>i.personal?joined(i.place,i.note):i.note||(i.partial||i.times.length>1?p.label:i.action||p.label);
+ const summaryFor=(i,p)=>i.personal?joined(i.place,i.note):i.note||(i.event?joined(i.action||p.label,i.update):i.partial||i.times.length>1?p.label:i.action||p.label);
  function categoryFilter(list){
     const control=one('label','category-filter'),select=one('select');
     select.id='filter-category';select.setAttribute('aria-label','按分类筛选');
@@ -165,7 +165,7 @@
     if(tab==='settings'){showSettings();return}
     if(tab==='calendar'){renderMonth(entries);return}
     const list=entries.filter(i=>completed(i)===(tab==='done'));
-    $('#sync').textContent=list.length+' 项'+(tab==='done'?'已处理':'待处理')+(feed?'  ·  '+(online?'学校更新 ':'离线副本 ')+short(feed.synced):'  ·  自建事项保存在此设备');
+    $('#sync').textContent=list.length+' 项'+(tab==='done'?'已处理':'待处理')+(feed?'  ·  '+(online?'摘要发布 ':'离线副本 ')+short(feed.synced):'  ·  自建事项保存在此设备');
     const filters=$('#filters'),left=filters.scrollLeft;filters.replaceChildren();filters.hidden=tab==='done';
     const types=['全部','今天','24 小时内',...(feed?['自建','群通知']:[]),'重要',...new Set(list.filter(i=>!i.personal).map(i=>i.kind))];
     if(list.some(i=>i.priority==='high'))types.splice(3,0,'高优先级');
@@ -350,15 +350,17 @@
  }
  function feature(i){
    const p=i.times[0],b=button('feature','',()=>openItem(i.id)),h=one('div','featuretop'),left=one('span');
-   left.append(icon('clock'),document.createTextNode(i.personal?'最近安排':'最近截止'));h.append(left,one('span','',joined(i.flag?'重要':'',i.personal?taskInfo(i):joined(i.kind,i.category))));
+   left.append(icon('clock'),document.createTextNode(i.personal?'最近安排':i.event?'距活动开始':'最近截止'));h.append(left,one('span','',joined(i.flag?'重要':'',i.personal?taskInfo(i):joined(i.kind,i.category))));
    const count=one('div','countdown'),minutes=Math.max(1,Math.ceil((p.edge-now())/60)),hours=Math.floor(minutes/60);
    if(p.precision==='date')count.append(one('span','',monthDay(dayOf(p))),one('small','',i.personal?'全天':'时刻待核'));
    else if(hours>=24)count.append(String(Math.floor(hours/24)),one('small','','天'),pad(hours%24),one('small','','小时'));
    else if(hours)count.append(String(hours),one('small','','小时'),pad(minutes%60),one('small','','分钟'));
    else count.append(String(minutes),one('small','','分钟'));
    const line=one('div','meta');line.append(one('span','',i.personal?dayLabel(dayOf(p))+' '+timeLabel(p):p.label),one('span','',i.personal?'':'· '+dayLabel(dayOf(p))+' '+timeLabel(p)));
-   const foot=one('div','cardfoot');foot.append(one('b','',i.personal?summaryFor(i)||'查看事项详情':i.partial?'其他分项已截止':i.start>now()?'尚未开始':i.times.length>1?'共 '+i.times.length+' 个未到期时点':'查看通知详情'),icon('next'));
-   b.append(art(),h,count,one('h2','',i.title),line,foot);return b;
+   const foot=one('div','cardfoot');foot.append(one('b','',i.personal?summaryFor(i)||'查看事项详情':i.event?i.note||i.action||'查看活动详情':i.partial?'其他分项已截止':i.start>now()?'尚未开始':i.times.length>1?'共 '+i.times.length+' 个未到期时点':'查看通知详情'),icon('next'));
+   b.append(art(),h,count,one('h2','',i.title),line,foot);
+   if(i.update)b.append(one('p','update-line',i.update));
+   return b;
  }
  function card(i,p){
    const b=button('entry','',()=>openItem(i.id)),head=one('div','badge-line');
@@ -367,7 +369,9 @@
    const instant=one('span','time',timeLabel(p));
    head.append(tile,one('span','',(i.flag?'重要 · ':'')+i.category+' · '+i.kind),instant);
    const meta=one('div','meta');meta.append(one('span','',i.note||p.label+(i.partial?' · 部分已截止':'')),icon('next'));
-   b.append(head,one('h3','',i.title),meta);return b;
+   b.append(head,one('h3','',i.title),meta);
+   if(i.update)b.append(one('p','update-line',i.update));
+   return b;
  }
  function closeDetail(){opened=null;$('#sheet').close()}
  function openItem(id,edge=null){
@@ -381,7 +385,7 @@
    const meta=one('p','note',(i.flag?'重要 · ':'')+(i.personal?joined(taskInfo(i),i.late?'已逾期':i.done?'已处理':''):i.kind+' · '+i.category+(i.posted?'  /  发布于 '+i.posted:'')));
    d.append(meta);
    const label=(sym,text)=>{const h=one('div','label');h.append(icon(sym),document.createTextNode(text));d.append(h)};
-   label('clock',i.personal?'计划时间 · 北京时间':'未截止的时间点 · 北京时间');
+   label('clock',i.personal?'计划时间 · 北京时间':i.event?'活动安排 · 北京时间':'未截止的时间点 · 北京时间');
    if(!i.times.length)d.append(one('p','','未定日期'));
    for(const p of i.times){
       const line=one('div','when'+(p.edge===edge?' focus-point':''));
@@ -390,6 +394,8 @@
    if(i.personal&&i.place){label('pin','地点');d.append(one('p','',i.place))}
    if(i.note){label('pencil','我的备注');d.append(one('p','',i.note))}
    if(!i.personal){
+      if(i.event)d.append(one('p','note','仅注明开始时间。到点后这条提醒会隐藏，活动结束时间请以群通知为准。'));
+      if(i.update){label('inbox','同群补充通知');d.append(one('p','update-line',i.update))}
       if(i.partial)d.append(one('p','note','仅列出剩余时间点，其他分项已截止。'));
       if(i.times.some(p=>p.precision!=='exact'))d.append(one('p','note','未写具体时刻的请尽早核对原文，中午按 12 点估算。'));
       if(i.start>now())d.append(one('p','note',short(i.start)+' 开始办理。'));
@@ -448,7 +454,7 @@
     $('#save').textContent=i?'保存':'添加';
     $('#remove').hidden=!i||linked&&!overrides[i.id];
     $('#remove').textContent=linked?'还原学校通知':'删除事项';
-    $('#edit-hint').textContent=linked?'标题、备注和重要标记仅在本设备生效。原始截止时间由学校通知更新。':'仅保存在当前浏览器。按北京时间安排，相同时间按优先级排序。';
+    $('#edit-hint').textContent=linked?'标题、备注和重要标记仅在本设备生效。原始时间由学校通知更新。':'仅保存在当前浏览器。按北京时间安排，相同时间按优先级排序。';
     fieldState();$('#edit-error').hidden=true;initial=JSON.stringify(fields());
     $('#editor').showModal();$('#editor').scrollTop=0;
     if(!i)$('#title').focus({preventScroll:true});
@@ -502,10 +508,10 @@
      personal.append(button('secondary','连接学校通知',()=>{localMode=false;tab='home';render();window.scrollTo(0,0)}));return
    }
    const conn=panel('shield','学校同步');
-   for(const [n,v] of [['来源','Mac · 校园信箱'],['最近更新',short(feed.synced)],['有效通知',school().length+' 条'],['解密密钥',saved?'已保存在本设备':'仅本次有效']]){
+   for(const [n,v] of [['来源','Mac · 校园信箱'],['摘要发布',short(feed.synced)],['有效通知',school().length+' 条'],['解密密钥',saved?'已保存在本设备':'仅本次有效']]){
      const line=one('div','settingline');line.append(one('span','',n),one('b','',v));conn.append(line)
    }
-   conn.append(one('p','','仅同步能确认尚未截止的摘要。手机每分钟检查更新，并按北京时间隐藏过期内容。页面关闭后不后台读取 QQ。'),button('secondary','立即刷新',()=>refresh()));
+   conn.append(one('p','','包括有效的办理期限和有明确开始时间的活动。无结束时间的活动到点后隐藏。摘要内容未变时不会重复发布。打开页面后每分钟刷新一次。'),button('secondary','立即刷新',()=>refresh()));
    const install=panel('share','添加到 iPhone 主屏幕');
    install.append(one('p','','在 Safari 点“分享”，选择“添加到主屏幕”。如果主屏幕版本要求重新配对，请在 Mac 的「校园同步」中复制配对码，在手机上粘贴。'));
    const privacy=panel('controls','设备与隐私');
