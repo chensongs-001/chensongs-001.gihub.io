@@ -13,8 +13,8 @@
 <link rel="apple-touch-icon" href="./icon.png">
 <link rel="icon" href="./icon.png">
 <link rel="manifest" href="./app.webmanifest">
-<link rel="stylesheet" href="./style.css?v=3">
-<script src="./app.js?v=3" defer></script>
+<link rel="stylesheet" href="./style.css?v=4">
+<script src="./app.js?v=4" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -28,6 +28,9 @@
 <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
 <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2.5 4v15Q8 18 12 21q4-3 9.5-2V4Q16 3 12 6v15"/></symbol>
 <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4c6-4 9 4 15 0v10c-6 4-9-4-15 0"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Z"/><circle cx="8" cy="8" r="1.4"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+<symbol id="i-rank" viewBox="0 0 24 24"><path d="M4 19v-4M10 19V9M16 19V4M21 19H3"/></symbol>
 <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20c0-7 14-7 14 0M16 4.5a4 4 0 0 1 0 7.5m2 3a5 5 0 0 1 4 5"/></symbol>
 <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M6 10H4v11h16V10h-2"/></symbol>
 <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -52,7 +55,7 @@
    <input id="secret" type="password" inputmode="text" aria-label="配对码" placeholder="粘贴 Mac 显示的配对码" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="130">
    <button class="primary" type="submit">解锁信箱</button>
   </form>
-  <button class="secondary" id="local" type="button">仅使用个人事项</button>
+  <button class="secondary" id="local" type="button">仅使用自建事项</button>
   <p class="privacy">配对码保存在本设备的浏览器中。请勿转发二维码或含配对码的链接。</p>
  </section>
  <section id="loading"><div class="loader"></div>正在连接信箱</section>
@@ -89,11 +92,19 @@
    <input aria-label="标题" id="title" placeholder="事项标题" maxlength="100" required>
    <textarea id="notes" aria-label="备注" placeholder="添加备注" rows="3" maxlength="2000"></textarea>
   </div>
+  <div class="fieldgroup" id="task-options">
+   <div class="fieldrow"><label for="category"><svg><use href="#i-tag"/></svg>分类</label><div class="picker"><select id="category"></select><svg aria-hidden="true"><use href="#i-next"/></svg></div></div>
+   <div class="fieldrow" id="custom-row" hidden><label for="custom-category">新分类</label><input type="text" id="custom-category" maxlength="16" placeholder="输入分类名称"></div>
+   <div class="fieldrow"><label for="place"><svg><use href="#i-pin"/></svg>地点</label><input type="text" id="place" maxlength="100" placeholder="选填"></div>
+  </div>
   <div class="fieldgroup" id="schedule">
    <div class="fieldrow"><label for="dated"><svg><use href="#i-cal"/></svg>日期</label><input type="date" aria-label="事项日期" id="due" min="1900-01-01" max="9999-12-31"><input role="switch" type="checkbox" id="dated"></div>
    <div class="fieldrow" id="time-row"><label for="timed"><svg><use href="#i-clock"/></svg>时间</label><input type="time" aria-label="事项时间" id="time"><input role="switch" type="checkbox" id="timed"></div>
   </div>
-  <div class="fieldgroup"><div class="fieldrow"><label for="flagged"><svg><use href="#i-flag"/></svg>标为重要</label><input type="checkbox" role="switch" id="flagged"></div></div>
+  <div class="fieldgroup">
+   <div class="fieldrow" id="priority-row"><label for="priority"><svg><use href="#i-rank"/></svg>优先级</label><div class="picker"><select id="priority"><option value="none">无</option><option value="low">低</option><option value="medium">中</option><option value="high">高</option></select><svg aria-hidden="true"><use href="#i-next"/></svg></div></div>
+   <div class="fieldrow"><label for="flagged"><svg><use href="#i-flag"/></svg>标为重要</label><input type="checkbox" role="switch" id="flagged"></div>
+  </div>
   <p id="edit-hint" class="note"></p><p id="edit-error" role="alert" hidden></p>
   <button class="danger" id="remove" type="button">删除事项</button>
  </form>
