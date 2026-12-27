@@ -120,6 +120,10 @@
     const entered=!!feed||localMode;
     $('#loading').hidden=true;$('#nav').hidden=!entered;$('#pair').hidden=entered;
     $('#home').hidden=!entered||!['home','done'].includes(tab);
+    const calendarMode=entered&&tab==='calendar';
+    $('main').classList.toggle('month-view',calendarMode);
+    $('#month-nav').hidden=!calendarMode;
+    if(!calendarMode&&$('#day-sheet').open)$('#day-sheet').close();
     $('#calendar').hidden=!entered||tab!=='calendar';$('#settings').hidden=!entered||tab!=='settings';
     $('#refresh').hidden=!feed||tab==='calendar';
     $('#add').hidden=!entered||!['home','calendar'].includes(tab);
@@ -224,17 +228,26 @@
  function typeClass(i){
     return completed(i)?'finished':i.late?'past':i.flag?'flagged':i.personal?'own':'campus';
  }
+ function calendarTitle(i){
+    // Free space for the subject in small cells. Keep the full title in the day sheet.
+    if(i.personal||i.title!==i.original)return i.title;
+    const short=i.title.replace(/^(?:20\d{2}年\s*)?(?:[春秋]季学期\s*)?(?:关于\s*)?(.+?)(?:的通知)?$/u,'$1');
+    return short.length>=4?short:i.title;
+ }
  function renderMonth(entries){
     const c=$('#calendar');c.replaceChildren();
-    const top=one('div','cal-top'),monthLabel=one('label','choose-month',Number(month.slice(0,4))+'年'+Number(month.slice(5))+'月');
-    const picker=one('input');picker.type='month';picker.value=month;picker.min='1900-01';picker.max='9999-12';picker.setAttribute('aria-label','选择月份');
+    const [y,m]=month.split('-').map(Number);
+    const monthLabel=one('label','choose-month',y+'年'+m+'月');
+    const picker=one('input');picker.type='month';picker.value=month;picker.min='1900-01';picker.max='9999-12';
+    picker.setAttribute('aria-label','选择月份');
     picker.onchange=()=>{if(picker.value&&picker.validity.valid){month=picker.value;selected='';render()}};
-    if(picker.type==='month'){monthLabel.append(icon('next'),picker)}
-    top.append(monthLabel,iconButton('cal-move','上个月','back',()=>changeMonth(-1)),
-               button('cal-today','今天',()=>{month=monthOf(today());selected=today();render()}),
-               iconButton('cal-move','下个月','next',()=>changeMonth(1)));
+    if(picker.type==='month')monthLabel.append(icon('next'),picker);
+    $('#heading').replaceChildren(monthLabel);
+    $('#month-nav').replaceChildren(iconButton('cal-move','上个月','back',()=>changeMonth(-1)),
+       button('cal-today','今天',()=>{month=monthOf(today());selected=today();render()}),
+       iconButton('cal-move','下个月','next',()=>changeMonth(1)));
     const panel=one('div','month-panel'),grid=one('div','month-grid');
-    panel.append(top,grid);c.append(panel);
+    panel.append(grid);c.append(panel);
     const days=new Map();
     for(const i of entries){
        if(!includeDone&&completed(i))continue;
@@ -248,61 +261,56 @@
     for(const rows of days.values())rows.sort((a,b)=>Number(completed(a.i))-Number(completed(b.i))||a.p.edge-b.p.edge);
     for(const label of '一二三四五六日')grid.append(one('div','weekday',label));
     const start=monthStart(month),offset=(new Date((start+28800)*1000).getUTCDay()+6)%7;
-    const [y,m]=month.split('-').map(Number),count=new Date(Date.UTC(y,m,0)).getUTCDate();
-    for(let n=1-offset;n<=Math.ceil((offset+count)/7)*7-offset;n++){
+    const count=new Date(Date.UTC(y,m,0)).getUTCDate();
+    const weeks=Math.ceil((offset+count)/7);
+    grid.classList.toggle('six',weeks===6);
+    for(let n=1-offset;n<=weeks*7-offset;n++){
        if(n<1||n>count){grid.append(one('div','blank'));continue}
        const d=month+'-'+pad(n),rows=days.get(d)||[],picked=d===selected;
        const cell=button('cell'+(picked?' selected':'')+(d===today()?' today':''),'',()=>{
-          selected=picked?'':d;render();
+          selected=d;
+          for(const prev of grid.querySelectorAll('.cell.selected'))prev.classList.remove('selected');
+          cell.classList.add('selected');
+          showDay(d,rows);
        });
        cell.dataset.date=d;
-       cell.setAttribute('aria-pressed',String(picked));
+       cell.setAttribute('aria-haspopup','dialog');
+       if(d===today())cell.setAttribute('aria-current','date');
        cell.setAttribute('aria-label',chineseDay(d)+'，'+rows.length+' 项 '+rows.map(r=>r.i.title).join('，'));
-       const number=one('span','date-num',n);cell.append(number);
+       cell.append(one('span','date-num',n));
        if(rows.length>2)cell.append(one('span','overflow-count','+'+(rows.length-2)));
-       for(const {i} of rows.slice(0,2))cell.append(one('span','mini '+typeClass(i)+(rows.length===1?' solo':''),i.title));
+       for(const {i} of rows.slice(0,2))cell.append(one('span','mini '+typeClass(i)+(rows.length===1?' solo':''),calendarTitle(i)));
        grid.append(cell);
     }
     const keyline=one('div','keyline');
-    for(const [type,txt] of [['campus','学校'],['own','个人'],['flagged','重要']]){
+    for(const [type,txt] of [['campus','学校'],['own','个人'],['flagged','重要'],['past','逾期']]){
        const l=one('span');l.append(one('i',type),document.createTextNode(txt));keyline.append(l);
     }
     const state=button('include-done',includeDone?'隐藏已处理':'显示已处理',()=>{includeDone=!includeDone;render()});
     state.setAttribute('aria-pressed',String(includeDone));keyline.append(state);panel.append(keyline);
-    const toolbar=one('div','agenda-head');
-    const range=selected?[selected]:[...days.keys()].sort();
-    const total=range.reduce((s,d)=>s+(days.get(d)?.length||0),0);
-    toolbar.append(one('h2','',selected?'当日安排':'整月安排'),one('span','',total+' 项'));
-    if(selected)toolbar.append(button('all-month','查看整月',()=>{selected='';render()}));
-    c.append(toolbar);
-    if(!total){
-       const empty=one('div','plan-empty');
-       empty.append(one('p','',selected?chineseDay(selected)+' 暂无安排':'这个月还没有安排'),button('new-link','＋ 新建事项',()=>edit(null,calendarAddDate())));
-       c.append(empty);
-    }else{
-       for(const d of range){
-          const block=one('section','agenda-block'),h=one('div','agenda-date');
-          h.append(one('h3','',chineseDay(d)));
-          if(d===today())h.append(one('span','today-tag','今天'));
-          h.append(iconButton('add-day','在'+chineseDay(d)+'新建事项','add',()=>edit(null,d)));block.append(h);
-          for(const {i,p} of days.get(d)){
-             const row=one('div','agenda-row '+typeClass(i));
-             const body=button('agenda-body','',()=>openItem(i.id,p.edge));
-             const meta=one('div','agenda-meta');
-             meta.append(one('b','',timeLabel(p)),one('span','',i.personal?'个人':'学校'));
-             if(i.flag)meta.append(icon('flag'));
-             if(i.late)meta.append(one('span','urgent','逾期'));
-             if(completed(i))meta.append(one('span','','已处理'));
-             body.append(meta,one('h3',completed(i)?'strike':'',i.title));
-             const text=summaryFor(i,p);
-             if(text&&text!==i.title)body.append(one('p','snippet',text));
-             row.append(body,toggleButton(i));block.append(row);
-          }
-          c.append(block);
-       }
+    if($('#day-sheet').open)showDay(selected,days.get(selected)||[]);
+ }
+ function showDay(d,rows){
+    const sheet=$('#day-sheet'),list=$('#day-items');
+    $('#day-title').textContent=chineseDay(d);
+    $('#day-count').textContent=rows.length+' 项';
+    list.replaceChildren();
+    for(const {i,p} of rows){
+       const row=one('div','agenda-row '+typeClass(i));
+       const body=button('agenda-body','',()=>{sheet.close();openItem(i.id,p.edge)});
+       const meta=one('div','agenda-meta');
+       meta.append(one('b','',timeLabel(p)),one('span','',i.personal?'个人':'学校'));
+       if(i.flag)meta.append(icon('flag'));
+       if(i.late)meta.append(one('span','urgent','逾期'));
+       if(completed(i))meta.append(one('span','','已处理'));
+       body.append(meta,one('h3',completed(i)?'strike':'',i.title));
+       const text=summaryFor(i,p);
+       if(text&&text!==i.title)body.append(one('p','snippet',text));
+       row.append(body,toggleButton(i));list.append(row);
     }
-    const floating=entries.filter(i=>!i.times.length&&!completed(i)).length;
-    if(floating)c.append(button('go-list',floating+' 项未定日期 · 前往事项列表',()=>navigate('home')));
+    if(!rows.length)list.append(one('p','day-empty',includeDone?'当天暂无安排':'当天没有待处理的事项'));
+    $('#day-add').onclick=()=>{sheet.close();edit(null,d)};
+    if(!sheet.open){sheet.showModal();sheet.scrollTop=0}
  }
  function feature(i){
    const p=i.times[0],b=button('feature','',()=>openItem(i.id)),h=one('div','featuretop'),left=one('span');
@@ -501,6 +509,9 @@
    if(fragment)history.replaceState(null,'',location.pathname);
    dateBar();
    $('#unlock').onsubmit=e=>{e.preventDefault();const s=$('#secret').value;$('#secret').value='';enter(s)};
+   $('#day-sheet').onclose=()=>{if(!$('#day-sheet').open)$('#day-items').replaceChildren()};
+   $('#day-close').onclick=()=>$('#day-sheet').close();
+   $('#day-sheet').onclick=e=>{if(e.target===$('#day-sheet')&&e.clientY<e.target.getBoundingClientRect().top)e.target.close()};
    $('#local').onclick=()=>{localMode=true;msg('');navigate('home')};
    $('#add').onclick=()=>edit(null,tab==='calendar'?calendarAddDate():today());
    $('#cancel').onclick=cancelEdit;$('#editor').oncancel=e=>{e.preventDefault();cancelEdit()};

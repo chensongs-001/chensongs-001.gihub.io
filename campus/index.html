@@ -13,8 +13,8 @@
 <link rel="apple-touch-icon" href="./icon.png">
 <link rel="icon" href="./icon.png">
 <link rel="manifest" href="./app.webmanifest">
-<link rel="stylesheet" href="./style.css?v=2">
-<script src="./app.js?v=2" defer></script>
+<link rel="stylesheet" href="./style.css?v=3">
+<script src="./app.js?v=3" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -39,7 +39,7 @@
 </svg>
 <main>
  <header><div><div id="date"></div><h1 id="heading">校园信箱</h1></div>
- <div class="tools"><button hidden id="refresh" aria-label="刷新通知" class="round"><svg><use href="#i-sync"/></svg></button>
+ <div class="tools"><div id="month-nav" hidden></div><button hidden id="refresh" aria-label="刷新通知" class="round"><svg><use href="#i-sync"/></svg></button>
  <button hidden id="add" class="round" aria-label="新建事项"><svg><use href="#i-add"/></svg></button></div></header>
  <noscript>请在 Safari 中启用 JavaScript，以便在设备上解密通知。</noscript>
  <div class="message" id="notice" role="status" hidden></div>
@@ -70,6 +70,14 @@
  <button data-tab="done"><svg><use href="#i-done"/></svg>已处理</button>
  <button data-tab="settings"><svg><use href="#i-controls"/></svg>设置</button>
 </nav>
+<dialog id="day-sheet" aria-labelledby="day-title">
+ <div class="sheet-head">
+  <h2 id="day-title"></h2><span id="day-count"></span>
+  <button class="round" id="day-close" aria-label="返回月历"><svg><use href="#i-close"/></svg></button>
+ </div>
+ <div id="day-items"></div>
+ <button class="secondary" type="button" id="day-add"><svg><use href="#i-add"/></svg>新建事项</button>
+</dialog>
 <dialog id="sheet" aria-labelledby="detail-title">
  <div class="sheet-head"><span id="detail-kind">事项详情</span><button class="round" id="close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
  <div id="detail"></div>

@@ -1,9 +1,9 @@
 'use strict';
-const name='campus-shell-v2';
-const paths=['./','index.html','style.css?v=2','app.js?v=2','app.webmanifest','icon.png'];
+const name='campus-shell-v3';
+const paths=['./','index.html','style.css?v=3','app.js?v=3','app.webmanifest','icon.png'];
 const files=paths.map(path=>new URL(path,self.registration.scope).href);
 self.addEventListener('install',ev=>ev.waitUntil(caches.open(name).then(c=>c.addAll(files)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',ev=>ev.waitUntil(Promise.all([self.clients.claim(),caches.delete('campus-shell-v1')])));
+self.addEventListener('activate',ev=>ev.waitUntil(Promise.all([self.clients.claim(),caches.delete('campus-shell-v1'),caches.delete('campus-shell-v2')])));
 self.addEventListener('fetch',ev=>{
  const r=ev.request;
  if(r.method!=='GET'||!files.includes(r.url))return;
