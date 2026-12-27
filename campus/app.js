@@ -13,8 +13,7 @@
  const dayLabel=t=>day(t)===day(now())?'今天':day(t)===day(now()+86400)?'明天':monthDay(t);
  const dayOf=p=>p.precision==='date'?p.edge-1:p.edge;
  const timeLabel=p=>p.precision==='date'?(p.personal?'全天':'时间待核'):(p.precision==='noon'?'约 ':'')+fmt(p.edge,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
- const art=()=>{const e=document.createElementNS('http://www.w3.org/2000/svg','svg');e.classList.add('art');e.setAttribute('viewBox','0 0 240 240');e.setAttribute('aria-hidden','true');
- e.innerHTML='<g stroke="#d6ecff"><circle cx="150" cy="103" r="55" opacity=".36"/><circle cx="150" cy="103" r="73" opacity=".25"/><circle cx="150" cy="103" r="94" opacity=".18"/><circle cx="150" cy="103" r="112" opacity=".13"/><path d="M43 170C135 200 204 98 148 118C99 136 157 172 233 47" stroke-dasharray="4 5" opacity=".7"/><path d="m133 104 62-30-22 57-13-18z" fill="#d3e9ff" stroke="none"/><path d="m160 113 35-39-42 36-1 17z" fill="#78a8ff" stroke="none"/><circle cx="90" cy="145" r="3" fill="white"/><circle cx="117" cy="56" r="2" fill="white"/></g>';return e};
+ const art=()=>$('#landscape').content.cloneNode(true);
  const feedURL=new URL('feed.bin',location.href);feedURL.hash='';feedURL.search='';
  const raw='https://raw.githubusercontent.com/chensongs-001/chensongs-001.gihub.io/main/campus/feed.bin';
  const fromGit=location.hostname==='chensongs-001.github.io';
@@ -275,7 +274,8 @@
  function compact(i){
     const p=i.late?i.times.at(-1):i.times[0];
     const row=one('article','compact '+(i.personal?'personal-row':'school-row')+' '+hue(i)+' '+urgency(i,p));
-    row.append(toggleButton(i));
+    const weave=icon('threads-'+hue(i));weave.classList.add('weave');
+    row.append(weave,toggleButton(i));
     const b=button(i.personal?'row-body personal-text':'row-body entry','',()=>openItem(i.id));
     const info=one('div','body-info');
     info.append(tags(i),one('h3',completed(i)?'strike':'',i.title));
