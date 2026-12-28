@@ -12,7 +12,8 @@
  const short=t=>monthDay(t)+' '+fmt(t,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
  const dayLabel=t=>day(t)===day(now())?'今天':day(t)===day(now()+86400)?'明天':monthDay(t);
  const dayOf=p=>p.precision==='date'?p.edge-1:p.edge;
- const timeLabel=p=>p.precision==='date'?(p.personal?'全天':'时间待核'):(p.precision==='noon'?'约 ':'')+fmt(p.edge,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ const nextTime=p=>p?.begin>now()?p.begin:p?.edge;
+ const timeLabel=p=>p.begin?clock(p.begin)+'–'+clock(p.edge):p.precision==='date'?(p.personal?'全天':'时间待核'):(p.precision==='noon'?'约 ':'')+fmt(p.edge,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
  const feedURL=new URL('feed.bin',location.href);feedURL.hash='';feedURL.search='';
  const raw='https://raw.githubusercontent.com/chensongs-001/chensongs-001.gihub.io/main/campus/feed.bin';
  const fromGit=location.hostname==='chensongs-001.github.io';
@@ -107,11 +108,17 @@
     const edge=taskDate(t),p={edge,label:t.time?'计划时间':'全天',precision:t.time?'exact':'date',date:t.date+(t.time?' '+t.time:' · 全天'),personal:true};
     return {...t,personal:true,category:t.category||'个人',priority:t.priority||'none',place:t.place||'',late:edge<=now(),times:t.date?[p]:[]};
  };
- const edgeOf=i=>(i.late?i.times.at(-1):i.times[0])?.edge??Infinity;
+ const edgeOf=i=>(i.late?i.times.at(-1)?.edge:nextTime(i.times[0]))??Infinity;
  const completed=i=>i.personal?i.done:done.has(i.id);
  const pending=(a,b)=>edgeOf(a)-edgeOf(b)||rank(b)-rank(a)||Number(b.flag)-Number(a.flag)||a.title.localeCompare(b.title,'zh-CN');
  function school(){
     const t=now(),cut=horizon();
+    // A publication date isn't a due date. The same limit applies offline.
+    const review=(feed?.review||[]).filter(i=>i.published<=t&&i.published>t-7*86400).map(i=>{
+       const o=overrides[i.id]||{};
+       return {...i,review:true,times:[],prior:[],late:false,
+               original:i.title,title:o.title||i.title,note:o.note||'',flag:!!o.flag};
+    });
     // Re-evaluate even a cached snapshot. A notice with one remaining deadline
     // is still a single live item, with its past milestones in the calendar.
     return [...(feed?.items||[]),...(feed?.recent||[])].map(i=>{
@@ -123,15 +130,15 @@
        const action=partial?'请按剩余科目或批次核对群内要求。':late&&i.partial?'各批次均已截止，请回群内核对原文。':i.action;
        return {...i,times,late,prior:late?[]:past,partial,action,
                original:i.title,title:o.title||i.title,note:o.note||'',flag:!!o.flag};
-    }).filter(i=>i.times.length);
+    }).filter(i=>i.times.length).concat(review);
  }
  const active=()=>school().concat(tasks.map(taskItem)).sort(pending);
  const points=i=>[...(i.prior||[]),...i.times];
- const pastLabel=i=>i.personal?'已逾期':i.event?'已开始':'已过期';
+ const pastLabel=i=>i.personal?'已逾期':i.event?'已开始':i.times.some(p=>p.begin)?'已结束':'已过期';
  function urgency(i,p){
     if(completed(i))return 'finished';
     if(!p)return 'undated';
-    const left=p.edge-now();
+    const left=nextTime(p)-now();
     if(left<=0)return 'elapsed';
     if(left<=7200&&p.precision==='exact')return 'soon';
     return left<=86400?'today':'later';
@@ -155,7 +162,7 @@
  }
  function leftText(p){
     if(p.precision==='date')return p.personal?'全天':'时刻待核';
-    const minutes=Math.max(1,Math.ceil((p.edge-now())/60)),h=Math.floor(minutes/60),m=minutes%60;
+    const minutes=Math.max(1,Math.ceil((nextTime(p)-now())/60)),h=Math.floor(minutes/60),m=minutes%60;
     const text=h>=24?Math.floor(h/24)+' 天'+(h%24?' '+h%24+' 小时':''):h?h+' 小时'+(m?' '+m+' 分':''):m+' 分钟';
     return (p.precision==='noon'?'约剩 ':'剩 ')+text;
  }
@@ -163,6 +170,7 @@
     if(completed(i))return '已处理';
     if(!p)return '';
     if(p.edge<=now())return pastLabel(i);
+    if(p.begin)return p.begin>now()?'距开始 '+leftText(p).replace(/^剩 /,''):'进行中';
     if(p.precision!=='date'&&p.edge-now()<=86400)return leftText(p);
     return i.personal?fmt(dayOf(p),{weekday:'short'}):i.event?'活动开始':'截止';
  }
@@ -216,12 +224,15 @@
     if(tab==='calendar'){renderMonth(entries);return}
     const base=entries.filter(i=>completed(i)===(tab==='done'));
     const list=base.filter(i=>tab==='done'||filter==='往期'||!i.late||edgeOf(i)>horizon());
-    const total=tab==='done'?base.length:base.filter(i=>!i.late).length;
-    $('#sync').textContent=total+' 项'+(tab==='done'?'已处理':'待处理')+(feed?'  ·  '+(online?'摘要发布 ':'离线副本 ')+short(feed.synced):'  ·  自建事项保存在此设备');
+    const total=tab==='done'?base.length:base.filter(i=>!i.late&&!i.review).length;
+    const uncertain=base.filter(i=>i.review).length;
+    const count=tab==='done'?total+' 项已处理':total+' 项待处理'+(uncertain?' · '+uncertain+' 待核':'');
+    $('#sync').textContent=count+(feed?'  ·  '+(online?'摘要发布 ':'离线副本 ')+short(feed.synced):'  ·  自建事项保存在此设备');
     const filters=$('#filters'),left=filters.scrollLeft;filters.replaceChildren();filters.hidden=tab==='done';
     const types=['全部','今天','24 小时内',...(feed?['自建','群通知']:[]),'重要',...new Set(list.filter(i=>!i.personal).map(i=>i.kind))];
     if(list.some(i=>i.priority==='high'))types.splice(3,0,'高优先级');
     if(base.some(i=>i.late))types.splice(2,0,'往期');
+    if(uncertain)types.splice(1,0,'时间待核');
     if(!types.includes(filter)&&!list.some(i=>categoryKey(i)===filter))filter='全部';
     for(const t of types){
        const b=button(t===filter?'selected':'',t,()=>{filter=t;render()});
@@ -236,6 +247,7 @@
          case '高优先级':return i.priority==='high';
          case '重要':return i.flag;
          case '往期':return i.late;
+         case '时间待核':return !!i.review;
          case '今天':return i.times.some(p=>day(dayOf(p))===today());
          case '24 小时内':return edgeOf(i)>now()&&edgeOf(i)-now()<=86400;
          default:return filter==='全部'||categoryKey(i)===filter||!i.personal&&i.kind===filter;
@@ -249,10 +261,17 @@
         else empty.append(one('p','','完成的事项和近期已处理的通知会显示在这里。'));
         cards.append(empty);return;
     }
-    const current=visible.filter(i=>!i.late);
+    const current=visible.filter(i=>!i.late&&!i.review);
+    const review=visible.filter(i=>i.review).sort((a,b)=>b.published-a.published);
     const past=visible.filter(i=>i.late).sort((a,b)=>edgeOf(b)-edgeOf(a));
     if(current[0]?.times.length&&tab==='home')cards.append(feature(current.shift()));
     for(const i of current)cards.append(compact(i));
+    if(review.length){
+       const label=one('div','recap');
+       label.append(icon('clock'),one('h2','','时间待核'),one('span','','近 7 天 · '+review.length+' 项'));
+       cards.append(label);
+       for(const i of review)cards.append(compact(i));
+    }
     if(past.length){
        const label=one('div','recap');
        label.append(icon('history'),one('h2','',tab==='done'||filter==='往期'?'过往事项':'近期回顾'),
@@ -278,13 +297,16 @@
     const b=button(i.personal?'row-body personal-text':'row-body entry','',()=>openItem(i.id));
     const info=one('div','body-info');
     info.append(tags(i),one('h3',completed(i)?'strike':'',i.title));
-    const detail=i.note||(i.personal?i.place:i.event?i.action:joined(i.partial?'部分已截止':'',p.label))||'';
+    const detail=i.note||(i.personal?i.place:i.review||i.event||p?.begin?i.action:joined(i.partial?'部分已截止':'',p.label))||'';
     if(detail&&detail!==i.title&&detail!=='截止')info.append(one('p','row-note',i.personal?summaryFor(i):detail));
     const when=one('div','stamp');
     if(p){
-       const instant=one('strong',p.precision==='date'?'all-day':'',timeLabel(p));
+       const instant=one('strong',p.begin?'range':p.precision==='date'?'all-day':'',timeLabel(p));
        when.append(one('span','stamp-date',dateText(p)),instant,one('small','stamp-status',statusText(i,p)));
        when.setAttribute('aria-label',joined(chineseDay(day(dayOf(p))),timeLabel(p),statusText(i,p)));
+    }else if(i.review){
+       when.append(one('span','stamp-date',dateText({edge:i.published})+'发布'),
+                   one('small','stamp-status',i.sourceCount>1?i.sourceCount+' 个群':'截止待核'));
     }else when.append(one('span','stamp-date','未定日期'));
     b.append(info);
     if(!i.personal)b.append(when);
@@ -361,7 +383,7 @@
          days.get(d).push({i,p});
        }
     }
-    for(const rows of days.values())rows.sort((a,b)=>Number(completed(a.i))-Number(completed(b.i))||Number(a.p.edge<=now())-Number(b.p.edge<=now())||a.p.edge-b.p.edge||rank(b.i)-rank(a.i));
+    for(const rows of days.values())rows.sort((a,b)=>Number(completed(a.i))-Number(completed(b.i))||Number(a.p.edge<=now())-Number(b.p.edge<=now())||nextTime(a.p)-nextTime(b.p)||rank(b.i)-rank(a.i));
     for(const label of '一二三四五六日')grid.append(one('div','weekday',label));
     const start=monthStart(month),offset=(new Date((start+28800)*1000).getUTCDay()+6)%7;
     const count=new Date(Date.UTC(y,m,0)).getUTCDate();
@@ -420,7 +442,7 @@
  function feature(i){
     const p=i.times[0],b=button('feature '+hue(i)+' '+urgency(i,p),'',()=>openItem(i.id));
     const head=one('div','featuretop'),tag=one('span','feature-tag');
-    tag.append(icon('clock'),document.createTextNode(i.personal?'最近安排':i.event?'距活动开始':'最近截止'));
+    tag.append(icon('clock'),document.createTextNode(i.personal?'最近安排':p.begin?(p.begin>now()?'距开始':'进行中 · 距结束'):i.event?'距活动开始':'最近截止'));
     head.append(tag);
     const at=dayOf(p),date=day(at);
     if(date===today()||date===day(now()+86400))head.append(one('span','',dayLabel(at)));
@@ -430,10 +452,10 @@
     numeral.append(one('b','',Number(date.slice(-2))),one('small','',joined(month,fmt(at,{weekday:'short'}))));
     const title=one('h2','',i.title);
     const stamp=one('div','feature-date');
-    if(p.precision!=='date')stamp.append(one('strong','',timeLabel(p)));
+    if(p.precision!=='date')stamp.append(one('strong',p.begin?'range':'',timeLabel(p)));
     stamp.append(one('span','countdown',leftText(p)));
     const line=one('div','feature-note'),category=one('span','hero-cat',joined(i.personal?taskInfo(i):i.category,i.flag?'重要':''));
-    const note=i.personal?summaryFor(i):i.note||(i.event?i.action:i.partial?'部分已截止 · '+p.label:i.start>now()?'尚未开始':p.label);
+    const note=i.personal?summaryFor(i):i.note||(i.event||p.begin?i.action:i.partial?'部分已截止 · '+p.label:i.start>now()?'尚未开始':p.label);
     line.append(category);
     if(note&&note!==i.title)line.append(one('span','hero-note',note));
     b.append(head,title,stamp,line,numeral);
@@ -446,17 +468,17 @@
    if(!i){closeDetail();render();return}
    opened=id;
    const d=$('#detail');d.replaceChildren();
-   $('#detail-kind').textContent=joined(i.personal?'自建事项':'学校通知',i.late?pastLabel(i):'');
+   $('#detail-kind').textContent=joined(i.personal?'自建事项':'学校通知',i.late?pastLabel(i):i.review?'时间待核':'');
    const title=one('h2','',i.title);title.id='detail-title';d.append(title);
    if(!i.personal&&i.title!==i.original)d.append(one('p','note','原标题 · '+i.original));
    const meta=one('p','note',(i.flag?'重要 · ':'')+(i.personal?joined(taskInfo(i),i.done?'已处理':i.late?'已逾期':''):i.kind+' · '+i.category+(i.posted?'  /  发布于 '+i.posted:'')));
    d.append(meta);
    const label=(sym,text)=>{const h=one('div','label');h.append(icon(sym),document.createTextNode(text));d.append(h)};
-   label('clock',i.personal?'计划时间 · 北京时间':i.event?'活动安排 · 北京时间':'办理时间 · 北京时间');
-   if(!i.times.length)d.append(one('p','','未定日期'));
+   label('clock',i.personal?'计划时间 · 北京时间':i.event||i.times.some(p=>p.begin)?'活动安排 · 北京时间':'办理时间 · 北京时间');
+   if(!i.times.length)d.append(one('p','',i.review?(i.sourceCount>1?i.sourceCount+' 个群发布了相同通知。':'')+'正文未写明截止时间，请回群核对原通知。':'未定日期'));
    for(const p of points(i)){
       const line=one('div','when tone '+urgency(i,p)+(p.edge===edge?' focus-point':''));
-      line.append(one('span','',i.personal?chineseDay(i.date):joined(p.label,p.edge<=now()?pastLabel(i):'')),one('b','',i.personal?timeLabel(p):p.date));d.append(line)
+      line.append(one('span','',i.personal?chineseDay(i.date):joined(p.begin?'起止时间':p.label,p.edge<=now()?pastLabel(i):'')),one('b','',i.personal?timeLabel(p):p.begin?p.date.slice(0,10)+' '+timeLabel(p):p.date));d.append(line)
    }
    if(i.personal&&i.place){label('pin','地点');d.append(one('p','',i.place))}
    if(i.note){label('pencil','我的备注');d.append(one('p','',i.note))}
@@ -465,7 +487,7 @@
       if(i.update){label('inbox','同群补充通知');d.append(one('p','update-line',i.update))}
       if(i.partial)d.append(one('p','note','部分批次已截止，请核对剩余时间。'));
       if(i.times.some(p=>p.precision!=='exact'))d.append(one('p','note','未写具体时刻的请尽早核对原文，中午按 12 点估算。'));
-      if(i.start>now())d.append(one('p','note',short(i.start)+' 开始办理。'));
+      if(i.start>now()&&!i.times.some(p=>p.begin))d.append(one('p','note',short(i.start)+' 开始办理。'));
       if(i.audience){label('people','适用对象');d.append(one('p','',i.audience))}
       if(i.action&&i.action!==i.title){label('inbox','通知要点');d.append(one('p','',i.action))}
       d.append(one('p','note','群通知摘要，最新变更和附件请回 QQ 核对。'));
@@ -474,7 +496,7 @@
    actions.append(button('secondary',i.personal?'编辑事项':'编辑标题与备注',()=>edit(i)));
    if(!i.personal){
       const p=points(i).find(t=>t.edge===edge)||(i.late?i.times.at(-1):i.times[0]);
-      actions.append(button('secondary','另建事项',()=>edit(null,day(dayOf(p)),{title:i.title,note:i.note,category:'学校',time:p.precision==='date'?'':clock(p.edge)})));
+      actions.append(button('secondary','另建事项',()=>edit(null,p?day(dayOf(p)):'',{title:i.title,note:i.note,category:'学校',time:!p||p.precision==='date'?'':clock(p.begin||p.edge)})));
    }
    const finish=button('primary',completed(i)?(i.late?'移回往期':'恢复到事项'):'标为已处理',()=>toggle(i,finish));
    d.append(actions,finish);
@@ -514,8 +536,8 @@
     $('#priority').value=priorities.includes(i?.priority)?i.priority:'none';
     $('#place').value=i?.place||'';
     $('#schedule').hidden=linked;
-    $('#dated').checked=!linked&&(i?!!i.date:true);
-    $('#due').value=i?.date||d;
+    $('#dated').checked=!linked&&(i?!!i.date:!!d);
+    $('#due').value=i?.date||d||today();
     $('#time').value=i?.time||seed.time||'09:00';
     $('#timed').checked=!!(i?.time||seed.time);
     $('#save').textContent=i?'保存':'添加';
@@ -628,10 +650,11 @@
      personal.append(button('secondary','连接学校通知',()=>{localMode=false;tab='home';render();window.scrollTo(0,0)}));return
    }
    const conn=panel('shield','学校同步');
-   for(const [n,v] of [['来源','Mac · 校园信箱'],['摘要发布',short(feed.synced)],['有效通知',school().filter(i=>!i.late).length+' 条'],['往期通知',school().filter(i=>i.late).length+' 条'],['解密密钥',saved?'已保存在本设备':'仅本次有效']]){
+   const notices=school();
+   for(const [n,v] of [['来源','Mac · 校园信箱'],['摘要发布',short(feed.synced)],['有效通知',notices.filter(i=>!i.late&&!i.review).length+' 条'],['时间待核',notices.filter(i=>i.review).length+' 条'],['往期通知',notices.filter(i=>i.late).length+' 条'],['解密密钥',saved?'已保存在本设备':'仅本次有效']]){
      const line=one('div','settingline');line.append(one('span','',n),one('b','',v));conn.append(line)
    }
-   conn.append(one('p','','包括有效的办理期限和有明确开始时间的活动。只有开始时间的活动到点后移入回顾。摘要内容未变时不会重复发布。打开页面后每分钟刷新一次。'),button('secondary','立即刷新',()=>refresh()));
+   conn.append(one('p','','近 7 天有办理要求但缺少期限的通知单列为「时间待核」，不计入有效通知。页面打开时每分钟刷新一次，摘要内容有变化时才会重新发布。'),button('secondary','立即刷新',()=>refresh()));
    const install=panel('share','添加到 iPhone 主屏幕');
    install.append(one('p','','在 Safari 点“分享”，选择“添加到主屏幕”。如果主屏幕版本要求重新配对，请在 Mac 的「校园同步」中复制配对码，在手机上粘贴。'));
    const privacy=panel('controls','设备与隐私');
@@ -644,7 +667,7 @@
    }));
  }
  async function request(url){
-   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000);
+   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),url===raw?5000:10000);
    try{
      const u=new URL(url);u.searchParams.set('t',String(Math.floor(now()/60)));
      const res=await fetch(u,{mode:'cors',cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:ctrl.signal});
@@ -658,22 +681,40 @@
    busy=true;updated=Date.now();$('#refresh').classList.add('loading');$('#refresh').disabled=true;
    $('#unlock button').disabled=true;
    try{
-      let buf,decoded,last;
-      for(const u of (fromGit?[raw,feedURL]:[feedURL])){
-         try{const b=await request(u);const f=await decode(b,activeKey);buf=b;decoded=f;break}
-         catch(e){last=e}
+      // Pages and the repository can update at different times. Show the first
+      // authenticated copy immediately and accept a newer copy if it arrives.
+      const requests=(fromGit?[feedURL,raw]:[feedURL]).map(async url=>{
+         const buf=await request(url);
+         return {buf,decoded:await decode(buf,activeKey)};
+      });
+      let first;
+      try{first=await Promise.any(requests)}
+      catch(e){throw e.errors?.find(x=>x.message==='wrong')||Error('network')}
+      if(ticket!==epoch)return;
+      const accept=async ({buf,decoded})=>{
+         if(ticket!==epoch||feed&&decoded.synced<feed.synced)return false;
+         if(key!==activeKey)saved=await put('key',activeKey);
+         if(ticket!==epoch)return false;
+         const changed=feed?.synced!==decoded.synced;
+         key=activeKey;feed=decoded;online=true;localMode=false;
+         const cached=saved&&await put('box',buf);
+         if(ticket!==epoch)return false;
+         msg(!saved?'浏览器未能保存配对，下次打开需要重新扫码。':cached?'':'已更新，暂时无法保存离线副本。');
+         if(changed&&opened){if(active().some(i=>i.id===opened))openItem(opened);else closeDetail()}
+         render();
+         return true;
+      };
+      let accepted=await accept(first);
+      if(requests.length>1){
+         for(const result of await Promise.allSettled(requests)){
+            if(result.status==='fulfilled'&&result.value.decoded.synced>first.decoded.synced){
+               accepted=await accept(result.value)||accepted;
+            }
+         }
       }
-      if(ticket!==epoch)return;
-      if(!decoded)throw last;
-      if(feed&&decoded.synced<feed.synced){msg('服务器版本较旧，暂时保留较新的本地副本。');return}
-      if(candidate||!key)saved=await put('key',activeKey);
-      if(ticket!==epoch)return;
-      const changed=feed?.synced!==decoded.synced;
-      key=activeKey;feed=decoded;online=true;localMode=false;
-      if(saved)await put('box',buf);
-      msg(saved?'':'浏览器未能保存配对，下次打开需要重新扫码。');
-      if(changed&&opened){if(active().some(i=>i.id===opened))openItem(opened);else closeDetail()}
+      if(!accepted&&ticket===epoch){online=false;msg('服务器版本较旧，暂时保留较新的本地副本。')}
    }catch(e){
+      if(ticket!==epoch)return;
       online=false;
       if(e.message==='wrong'||e.message==='code')msg('配对码与这份通知不匹配，请从 Mac 重新扫码。');
       else msg(feed?'暂时没有连上仓库，显示上一次成功同步的内容。':'无法获取通知，请检查网络或稍后重试。');
@@ -719,7 +760,7 @@
    let lastIds='';
    const tick=()=>{
      if(document.hidden||!feed&&!localMode)return;
-     const ids=today()+retention+active().map(x=>x.id+':'+points(x).length+':'+x.times.length+':'+x.late+':'+urgency(x,x.times[0])+':'+x.rev).join('/');
+     const ids=today()+retention+active().map(x=>x.id+':'+points(x).length+':'+x.times.length+':'+x.late+':'+nextTime(x.times[0])+':'+urgency(x,x.times[0])+':'+x.rev).join('/');
      if(ids!==lastIds&&opened){if(active().some(x=>x.id===opened))openItem(opened);else $('#sheet').close()}
      if(!editing&&!opened&&(tab==='home'||ids!==lastIds))render();
      lastIds=ids;
